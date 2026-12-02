@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import type { BoardKind, Item } from '../types'
@@ -22,6 +22,12 @@ function Cover({ item, kind }: { item: Item; kind: BoardKind }) {
     : item.type
       ? TYPE_COLOR[item.type] ?? '#64748b'
       : '#64748b'
+
+  useEffect(() => {
+    setPlain(false)
+    setBroken(false)
+    setBgBroken(false)
+  }, [item.cover])
 
   return (
     <div className="relative aspect-[3/4] w-full overflow-hidden rounded-lg bg-[#0f1218]">

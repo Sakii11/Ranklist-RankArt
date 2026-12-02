@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { hueOf } from '../lib/utils'
 
 export function RemoteCover({
@@ -21,6 +21,12 @@ export function RemoteCover({
   const showImage = !!src && !broken
   const isData = !!src && src.startsWith('data:')
   const isContain = fit === 'contain'
+
+  useEffect(() => {
+    setPlain(false)
+    setBroken(false)
+    setBgBroken(false)
+  }, [src])
 
   return (
     <div
