@@ -74,6 +74,7 @@ export function ItemSheet({
           alt={item.title}
           className="h-[120px] w-[90px] shrink-0"
           rounded="rounded-xl"
+          fit={isCharacter ? 'contain' : 'cover'}
         />
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-bold leading-snug text-slate-100">{item.title}</h3>

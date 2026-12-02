@@ -6,17 +6,21 @@ export function RemoteCover({
   alt,
   className = '',
   rounded = 'rounded-lg',
+  fit = 'cover',
 }: {
   src?: string
   alt: string
   className?: string
   rounded?: string
+  fit?: 'cover' | 'contain'
 }) {
   const [plain, setPlain] = useState(false)
   const [broken, setBroken] = useState(false)
+  const [bgBroken, setBgBroken] = useState(false)
   const hue = hueOf(alt)
   const showImage = !!src && !broken
   const isData = !!src && src.startsWith('data:')
+  const isContain = fit === 'contain'
 
   return (
     <div
@@ -25,6 +29,20 @@ export function RemoteCover({
         background: `linear-gradient(135deg, hsl(${hue} 48% 38%), hsl(${(hue + 42) % 360} 48% 22%))`,
       }}
     >
+      {showImage && isContain && !bgBroken ? (
+        <img
+          key={`bg-${isData ? 'data' : plain ? 'plain' : 'cors'}`}
+          src={src}
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          draggable={false}
+          crossOrigin={plain || isData ? undefined : 'anonymous'}
+          referrerPolicy="no-referrer"
+          className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-45 blur-md"
+          onError={() => setBgBroken(true)}
+        />
+      ) : null}
       {showImage ? (
         <img
           key={isData ? 'data' : plain ? 'plain' : 'cors'}
@@ -34,7 +52,7 @@ export function RemoteCover({
           draggable={false}
           crossOrigin={plain || isData ? undefined : 'anonymous'}
           referrerPolicy="no-referrer"
-          className="absolute inset-0 h-full w-full object-cover"
+          className={`absolute inset-0 h-full w-full ${isContain ? 'object-contain' : 'object-cover'}`}
           onError={() => {
             if (!plain) setPlain(true)
             else setBroken(true)

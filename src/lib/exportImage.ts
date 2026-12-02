@@ -191,12 +191,45 @@ function drawCard(
   ctx.clip()
 
   if (includeCovers && image && image.width > 0 && image.height > 0) {
-    const scale = Math.max(CARD_W / image.width, COVER_H / image.height)
-    const sw = CARD_W / scale
-    const sh = COVER_H / scale
-    const sx = (image.width - sw) / 2
-    const sy = (image.height - sh) / 2
-    ctx.drawImage(image, sx, sy, sw, sh, x, y, CARD_W, COVER_H)
+    if (kind === 'character') {
+      // 模糊铺底 + 完整角色图，避免竖图被裁掉
+      const bgScale = Math.max(CARD_W / image.width, COVER_H / image.height)
+      const bw = CARD_W / bgScale
+      const bh = COVER_H / bgScale
+      ctx.save()
+      ctx.globalAlpha = 0.45
+      ctx.filter = 'blur(8px)'
+      ctx.drawImage(
+        image,
+        (image.width - bw) / 2,
+        (image.height - bh) / 2,
+        bw,
+        bh,
+        x,
+        y,
+        CARD_W,
+        COVER_H,
+      )
+      ctx.filter = 'none'
+      ctx.globalAlpha = 1
+      ctx.restore()
+
+      ctx.fillStyle = 'rgba(0,0,0,.18)'
+      ctx.fillRect(x, y, CARD_W, COVER_H)
+
+      const scale = Math.min(CARD_W / image.width, COVER_H / image.height)
+      const dw = image.width * scale
+      const dh = image.height * scale
+      ctx.imageSmoothingQuality = 'high'
+      ctx.drawImage(image, x + (CARD_W - dw) / 2, y + (COVER_H - dh) / 2, dw, dh)
+    } else {
+      const scale = Math.max(CARD_W / image.width, COVER_H / image.height)
+      const sw = CARD_W / scale
+      const sh = COVER_H / scale
+      const sx = (image.width - sw) / 2
+      const sy = (image.height - sh) / 2
+      ctx.drawImage(image, sx, sy, sw, sh, x, y, CARD_W, COVER_H)
+    }
   } else {
     const hue = hueOf(item.id)
     const gradient = ctx.createLinearGradient(x, y, x + CARD_W, y + COVER_H)

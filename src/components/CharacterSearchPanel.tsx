@@ -308,6 +308,7 @@ export function CharacterSearchPanel({
                   src={hit.cover}
                   alt={hit.name}
                   className="h-[74px] w-[56px] shrink-0"
+                  fit="contain"
                 />
                 <div className="min-w-0 flex-1 py-0.5">
                   <div className="line-clamp-2 text-xs font-semibold leading-snug text-slate-100">

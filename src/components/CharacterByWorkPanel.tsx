@@ -291,6 +291,7 @@ export function CharacterByWorkPanel({
                       src={character.cover}
                       alt={character.name}
                       className="h-[74px] w-[56px]"
+                      fit="contain"
                     />
                     {character.relation ? (
                       <span

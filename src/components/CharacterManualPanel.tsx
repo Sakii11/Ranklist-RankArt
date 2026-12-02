@@ -207,7 +207,7 @@ export function CharacterManualPanel({
             {uploading ? '处理中…' : '上传图片'}
           </button>
           <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-white/10">
-            <RemoteCover src={coverPreview} alt={name || '封面'} className="h-full w-full" rounded="" />
+            <RemoteCover src={coverPreview} alt={name || '封面'} className="h-full w-full" rounded="" fit="contain" />
           </div>
           <input
             ref={fileRef}

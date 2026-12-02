@@ -9,6 +9,7 @@ import { hueOf } from '../lib/utils'
 function Cover({ item, kind }: { item: Item; kind: BoardKind }) {
   const [plain, setPlain] = useState(false)
   const [broken, setBroken] = useState(false)
+  const [bgBroken, setBgBroken] = useState(false)
   const hue = hueOf(item.id)
   const showImage = !!item.cover && !broken
   const isData = !!item.cover && item.cover.startsWith('data:')
@@ -24,6 +25,20 @@ function Cover({ item, kind }: { item: Item; kind: BoardKind }) {
 
   return (
     <div className="relative aspect-[3/4] w-full overflow-hidden rounded-lg bg-[#0f1218]">
+      {showImage && isCharacter && !bgBroken ? (
+        <img
+          key={`bg-${isData ? 'data' : plain ? 'plain' : 'cors'}`}
+          src={item.cover}
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          draggable={false}
+          crossOrigin={plain || isData ? undefined : 'anonymous'}
+          referrerPolicy="no-referrer"
+          className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-45 blur-md"
+          onError={() => setBgBroken(true)}
+        />
+      ) : null}
       {showImage ? (
         <img
           key={isData ? 'data' : plain ? 'plain' : 'cors'}
@@ -33,7 +48,7 @@ function Cover({ item, kind }: { item: Item; kind: BoardKind }) {
           draggable={false}
           crossOrigin={plain || isData ? undefined : 'anonymous'}
           referrerPolicy="no-referrer"
-          className="h-full w-full object-cover"
+          className={`absolute inset-0 h-full w-full ${isCharacter ? 'object-contain' : 'object-cover'}`}
           onError={() => {
             if (!plain) setPlain(true)
             else setBroken(true)
