@@ -303,7 +303,7 @@ export default function App() {
           onOpenTiers={() => setTiersOpen(true)}
         />
         <footer className="no-print mt-8 border-t border-white/5 py-4 text-center text-[10px] leading-relaxed text-slate-600">
-          v1.0 · 数据自动保存在本机浏览器 · 数据来源 Bangumi
+          v1.1 · 数据自动保存在本机浏览器 · 数据来源 Bangumi
           <br />
           快捷键：/ 搜索，Ctrl+Z 撤销，Ctrl+Shift+Z 重做
         </footer>

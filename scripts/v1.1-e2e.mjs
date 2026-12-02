@@ -72,7 +72,11 @@ await step('workToCharacter', async () => {
   await d.locator('input[placeholder="筛选角色名 / 定位 / CV"]').fill('スパイク')
   await page.waitForTimeout(300)
   await d.locator('[data-testid="character-hit-77"]').click()
-  await page.waitForTimeout(1500)
+  await page.waitForFunction(
+    () => document.querySelectorAll('[data-testid="pool"] [data-testid^="item-"]').length === 1,
+    null,
+    { timeout: 30000 },
+  )
   const poolCount1 = await page.locator('[data-testid="pool"] [data-testid^="item-"]').count()
   if (poolCount1 !== 1) throw new Error(`单张加入角色失败：${poolCount1}`)
   const label = await page.locator('[data-testid="pool"] button[aria-label^="查看 "]').first().getAttribute('aria-label')
@@ -81,24 +85,44 @@ await step('workToCharacter', async () => {
   }
 
   await d.locator('[data-testid="character-hit-77"]').click()
-  await page.waitForTimeout(500)
+  await page.waitForFunction(
+    () => document.querySelectorAll('[data-testid="pool"] [data-testid^="item-"]').length === 0,
+    null,
+    { timeout: 30000 },
+  )
   const poolAfterRemove = await page.locator('[data-testid="pool"] [data-testid^="item-"]').count()
   if (poolAfterRemove !== 0) throw new Error('角色再次点击没有移除')
 
   await d.locator('[data-testid="character-hit-77"]').click()
-  await page.waitForTimeout(1200)
+  await page.waitForFunction(
+    () => document.querySelectorAll('[data-testid="pool"] [data-testid^="item-"]').length === 1,
+    null,
+    { timeout: 30000 },
+  )
 
   await d.locator('[data-testid="character-select-all"]').click()
-  await page.waitForTimeout(1200)
+  await page.waitForFunction(
+    () => document.querySelectorAll('[data-testid="pool"] [data-testid^="item-"]').length >= 90,
+    null,
+    { timeout: 30000 },
+  )
   const poolAfterAll = await page.locator('[data-testid="pool"] [data-testid^="item-"]').count()
   if (poolAfterAll < 90) throw new Error(`全选角色数量不对：${poolAfterAll}`)
   await d.getByRole('button', { name: '取消选择' }).click()
-  await page.waitForTimeout(1200)
+  await page.waitForFunction(
+    () => document.querySelectorAll('[data-testid="pool"] [data-testid^="item-"]').length === 0,
+    null,
+    { timeout: 30000 },
+  )
   const poolAfterClear = await page.locator('[data-testid="pool"] [data-testid^="item-"]').count()
   if (poolAfterClear !== 0) throw new Error(`取消选择后还有 ${poolAfterClear} 位`)
 
   await d.locator('[data-testid="character-hit-77"]').click()
-  await page.waitForTimeout(1200)
+  await page.waitForFunction(
+    () => document.querySelectorAll('[data-testid="pool"] [data-testid^="item-"]').length === 1,
+    null,
+    { timeout: 30000 },
+  )
   await d.getByRole('button', { name: '完成' }).click()
   await page.waitForTimeout(400)
   const poolCount = await page.locator('[data-testid="pool"] [data-testid^="item-"]').count()
@@ -207,5 +231,6 @@ await step('persistReload', async () => {
 
 results.errors = errors
 writeFileSync('reports/v1.1-e2e-report.json', JSON.stringify(results, null, 2), 'utf8')
+await page.screenshot({ path: 'reports/v1.1-character-board.png', fullPage: true })
 console.log(JSON.stringify(results, null, 2))
 await context.close()
