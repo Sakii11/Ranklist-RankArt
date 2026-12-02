@@ -1,0 +1,9 @@
+{
+  "appId": "com.rankart.app",
+  "appName": "RankArt",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#0f1115"
+  }
+}

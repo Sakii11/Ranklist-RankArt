@@ -1,0 +1,773 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>M0 自检 · ACGN 排行榜</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --card: #171a21;
+    --card-2: #1d2129;
+    --line: #2a2f3a;
+    --text: #e8eaf0;
+    --muted: #9aa3b2;
+    --accent: #ff7a59;
+    --ok: #3ddc97;
+    --warn: #ffc857;
+    --fail: #ff5c7a;
+    --link: #7cb8ff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(1200px 600px at 50% -200px, #1b2030 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    line-height: 1.6;
+    padding: 20px 16px 96px;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  header h1 { font-size: 22px; margin: 0 0 6px; letter-spacing: .5px; }
+  header p { margin: 0; color: var(--muted); font-size: 13px; }
+  .env {
+    margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line);
+    background: var(--card); border-radius: 12px; font-size: 12px; color: var(--muted);
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 6px 18px;
+    word-break: break-all;
+  }
+  .env b { color: var(--text); font-weight: 600; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 16px; }
+  @media (min-width: 860px) { .grid { grid-template-columns: 1fr 1fr; } }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .card h2 { font-size: 15px; margin: 0; display: flex; align-items: center; gap: 8px; }
+  .card .desc { color: var(--muted); font-size: 12px; margin: -4px 0 0; }
+  .badge {
+    font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line);
+    color: var(--muted); white-space: nowrap;
+  }
+  .badge.ok { color: #06251a; background: var(--ok); border-color: var(--ok); font-weight: 700; }
+  .badge.warn { color: #2a1d00; background: var(--warn); border-color: var(--warn); font-weight: 700; }
+  .badge.fail { color: #2a0009; background: var(--fail); border-color: var(--fail); font-weight: 700; }
+  .badge.run { color: #001a2a; background: var(--link); border-color: var(--link); font-weight: 700; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  input, select, button {
+    font: inherit; font-size: 13px; border-radius: 9px; border: 1px solid var(--line);
+    background: var(--card-2); color: var(--text); padding: 8px 10px; outline: none;
+  }
+  input { flex: 1 1 160px; min-width: 120px; }
+  input:focus, select:focus { border-color: var(--accent); }
+  button {
+    cursor: pointer; border-color: #39404e; background: #232833; transition: .15s;
+    white-space: nowrap;
+  }
+  button:hover { border-color: var(--accent); color: #fff; }
+  button:active { transform: translateY(1px); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #1a0a05; font-weight: 700; }
+  button.primary:hover { filter: brightness(1.08); color: #1a0a05; }
+  pre {
+    margin: 0; padding: 10px 12px; background: #0b0d12; border: 1px solid var(--line);
+    border-radius: 10px; font-size: 12px; line-height: 1.55; color: #c8d0dd;
+    max-height: 260px; overflow: auto; white-space: pre-wrap; word-break: break-word;
+  }
+  pre:empty::before { content: "尚未运行"; color: #5c6475; }
+  .small { font-size: 11px; color: var(--muted); }
+  a { color: var(--link); }
+  .results { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .hit { background: #0b0d12; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+  .hit img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; display: block; background: #222; }
+  .hit .t { font-size: 11px; padding: 5px 6px; line-height: 1.35; color: #d6dce8; }
+  .hit .t small { color: var(--muted); display: block; }
+  .summary { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(15,17,21,.92);
+    backdrop-filter: blur(10px); border-top: 1px solid var(--line); padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
+  .summary .inner { max-width: 980px; margin: 0 auto; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .summary .line { display: flex; gap: 10px; flex-wrap: wrap; flex: 1; font-size: 12px; color: var(--muted); }
+  .dot { display: inline-flex; align-items: center; gap: 5px; }
+  .dot i { width: 8px; height: 8px; border-radius: 50%; background: #5c6475; display: inline-block; }
+  .dot.ok i { background: var(--ok); }
+  .dot.fail i { background: var(--fail); }
+  .dot.warn i { background: var(--warn); }
+  .tip { font-size: 12px; color: var(--muted); border-left: 2px solid var(--line); padding-left: 10px; }
+  .tip b { color: var(--warn); }
+  #toast { position: fixed; left: 50%; top: 18px; transform: translateX(-50%) translateY(-80px);
+    background: #232833; border: 1px solid var(--line); color: #fff; padding: 8px 16px; border-radius: 999px;
+    font-size: 13px; transition: .25s; z-index: 50; }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+  details summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>M0 自检 · ACGN「夯 → 拉」排行榜</h1>
+    <p>在电脑 Chrome 和 Android Chrome 各跑一次，把底部「复制报告」的内容发回来即可。不需要安装任何东西。</p>
+  </header>
+
+  <div class="env" id="env"></div>
+
+  <div class="grid">
+    <section class="card" style="grid-column: 1 / -1;">
+      <h2>0. 接口连通性<span class="badge" id="b-probe">未运行</span></h2>
+      <p class="desc">官方 api.bgm.tv 在国内经常被拦截；镜像 api.bgm.lat 通常可用。搜索会自动「先镜像、后官方」。</p>
+      <div class="row">
+        <button id="btn-probe" class="primary">探测官方 / 镜像</button>
+        <span class="small">只发一个 subject/253 请求，不消耗搜索额度</span>
+      </div>
+      <pre id="probe-out"></pre>
+    </section>
+
+    <section class="card">
+      <h2>1. Bangumi 搜索（legacy GET）<span class="badge" id="b-legacy">未运行</span></h2>
+      <p class="desc">最可能可用的搜索方式。成功说明浏览器能直连 Bangumi。</p>
+      <div class="row">
+        <input id="q" value="孤独摇滚" placeholder="输入作品名" />
+        <select id="type">
+          <option value="2">动画</option>
+          <option value="1">书籍/漫画/小说</option>
+          <option value="4">游戏</option>
+          <option value="3">音乐</option>
+        </select>
+        <button id="btn-legacy" class="primary">测试</button>
+      </div>
+      <div class="results" id="legacy-hits"></div>
+      <pre id="legacy-out"></pre>
+    </section>
+
+    <section class="card">
+      <h2>2. Bangumi v0 搜索（POST）<span class="badge" id="b-post">未运行</span></h2>
+      <p class="desc">更现代的接口。POST 需要预检，可能被 CORS 挡住；挡住也没关系。</p>
+      <div class="row">
+        <button id="btn-post" class="primary">用上面的关键词测试</button>
+      </div>
+      <pre id="post-out"></pre>
+    </section>
+
+    <section class="card">
+      <h2>3. 详情 GET<span class="badge" id="b-detail">未运行</span></h2>
+      <p class="desc">固定拉取 subject/253（星际牛仔），验证单条详情能不能读。</p>
+      <div class="row">
+        <button id="btn-detail" class="primary">测试</button>
+      </div>
+      <pre id="detail-out"></pre>
+    </section>
+
+    <section class="card">
+      <h2>4. 封面与导出<span class="badge" id="b-image">未运行</span></h2>
+      <p class="desc">显示 + 尝试画进 canvas。canvas 失败只影响「导出 PNG」，可用 PDF 兜底。</p>
+      <div class="row">
+        <input id="img-url" value="https://lain.bgm.lat/r/400/pic/cover/l/c2/4c/253_jJJj9.jpg" placeholder="跑完搜索会自动填入第一张封面，也可粘贴" />
+        <button id="btn-image" class="primary">测试</button>
+      </div>
+      <div id="img-preview" class="results" style="grid-template-columns: 84px 1fr; align-items:center;"></div>
+      <pre id="image-out"></pre>
+    </section>
+
+    <section class="card">
+      <h2>5. 本地存储<span class="badge" id="b-storage">未运行</span></h2>
+      <p class="desc">写入后刷新页面，看数据还在不在。这决定程序是否需要强提醒备份。</p>
+      <div class="row">
+        <button id="btn-storage" class="primary">写入时间戳</button>
+        <button id="btn-reload">刷新页面</button>
+      </div>
+      <pre id="storage-out"></pre>
+    </section>
+
+    <section class="card">
+      <h2>6. 一键运行全部<span class="badge" id="b-all">就绪</span></h2>
+      <p class="desc">按顺序跑搜索 → 详情 → 图片 → 存储，生成完整报告。</p>
+      <div class="row">
+        <button id="btn-all" class="primary">开始自检</button>
+      </div>
+      <div class="tip">如果搜索报 <b>Failed to fetch</b>，可能是 CORS、Bangumi 被网络拦截、或 DNS 问题。点 <a href="https://bgm.tv" target="_blank" rel="noreferrer">bgm.tv</a> 看看网站本身能否打开。</div>
+      <details>
+        <summary>查看原始报告 JSON</summary>
+        <pre id="report-out"></pre>
+      </details>
+    </section>
+  </div>
+</div>
+
+<div class="summary">
+  <div class="inner">
+    <div class="line" id="summary-line">
+      <span class="dot" data-k="search"><i></i>搜索直连</span>
+      <span class="dot" data-k="detail"><i></i>详情直连</span>
+      <span class="dot" data-k="image"><i></i>封面显示</span>
+      <span class="dot" data-k="canvas"><i></i>导出 PNG</span>
+      <span class="dot" data-k="storage"><i></i>本地存储</span>
+    </div>
+    <button id="btn-copy" class="primary">复制报告</button>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var API = 'https://api.bgm.tv';
+  var BASES = [
+    { key: 'mirror', label: '镜像', base: 'https://api.bgm.lat' },
+    { key: 'official', label: '官方', base: 'https://api.bgm.tv' }
+  ];
+  var report = {
+    format: 'm0-check',
+    version: 1,
+    env: null,
+    startedAt: new Date().toISOString(),
+    tests: {}
+  };
+  var lastCover = '';
+
+  function $(id) { return document.getElementById(id); }
+
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.classList.remove('show'); }, 2200);
+  }
+
+  function setBadge(id, state, text) {
+    var el = $(id);
+    if (!el) return;
+    el.className = 'badge' + (state ? ' ' + state : '');
+    el.textContent = text;
+  }
+
+  function setDot(k, state) {
+    var el = document.querySelector('.dot[data-k="' + k + '"]');
+    if (!el) return;
+    el.classList.remove('ok', 'fail', 'warn');
+    if (state) el.classList.add(state);
+  }
+
+  function stamp() {
+    return new Date().toLocaleTimeString('zh-CN', { hour12: false });
+  }
+
+  function fmt(obj) {
+    return JSON.stringify(obj, null, 2);
+  }
+
+  function collectEnv() {
+    return {
+      ua: navigator.userAgent,
+      platform: navigator.platform || '',
+      origin: location.origin,
+      protocol: location.protocol,
+      href: location.href,
+      online: navigator.onLine,
+      secureContext: !!window.isSecureContext,
+      dpr: window.devicePixelRatio,
+      screen: screen.width + 'x' + screen.height,
+      lang: navigator.language
+    };
+  }
+
+  function renderEnv() {
+    report.env = collectEnv();
+    var e = report.env;
+    $('env').innerHTML =
+      '<div><b>UA</b> ' + esc(e.ua) + '</div>' +
+      '<div><b>origin</b> ' + esc(e.origin) + '</div>' +
+      '<div><b>protocol</b> ' + esc(e.protocol) + '</div>' +
+      '<div><b>online</b> ' + (e.online ? '是' : '否') + '</div>' +
+      '<div><b>secureContext</b> ' + (e.secureContext ? '是' : '否') + '</div>' +
+      '<div><b>DPR / 屏幕</b> ' + e.dpr + ' / ' + esc(e.screen) + '</div>';
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function fetchJSON(url, options, timeoutMs) {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, timeoutMs || 15000);
+    var started = performance.now();
+    return fetch(url, Object.assign({ signal: ctrl.signal, cache: 'no-store' }, options || {}))
+      .then(function (res) {
+        return res.text().then(function (text) {
+          return { res: res, text: text, ms: Math.round(performance.now() - started) };
+        });
+      })
+      .then(function (r) {
+        clearTimeout(timer);
+        var data = null;
+        try { data = JSON.parse(r.text); } catch (e) { /* not json */ }
+        return {
+          ok: r.res.ok,
+          status: r.res.status,
+          statusText: r.res.statusText,
+          ms: r.ms,
+          data: data,
+          text: r.text,
+          contentType: r.res.headers.get('content-type') || ''
+        };
+      })
+      .catch(function (err) {
+        clearTimeout(timer);
+        return {
+          ok: false,
+          networkError: true,
+          ms: Math.round(performance.now() - started),
+          errorName: err && err.name,
+          errorMessage: err && err.message
+        };
+      });
+  }
+
+  function summarizeError(r) {
+    if (r.networkError) {
+      return '网络层失败（CORS / 被墙 / DNS / 断网）：' + (r.errorName || '') + ' ' + (r.errorMessage || '');
+    }
+    if (!r.ok) return 'HTTP ' + r.status + ' ' + (r.statusText || '') + (r.text ? '｜' + r.text.slice(0, 160) : '');
+    return '';
+  }
+
+  function tryBases(makePath, options, timeoutMs) {
+    var attempts = [];
+    function next(i) {
+      if (i >= BASES.length) {
+        return Promise.resolve({ ok: false, allFailed: true, attempts: attempts });
+      }
+      var b = BASES[i];
+      var url = b.base + makePath();
+      return fetchJSON(url, options, timeoutMs).then(function (r) {
+        attempts.push({
+          key: b.key,
+          label: b.label,
+          base: b.base,
+          url: url,
+          ok: r.ok,
+          status: r.status,
+          ms: r.ms,
+          networkError: !!r.networkError,
+          error: summarizeError(r)
+        });
+        if (r.ok && r.data) return { ok: true, base: b, r: r, attempts: attempts };
+        return next(i + 1);
+      });
+    }
+    return next(0);
+  }
+
+  function normalizeCover(url) {
+    if (!url) return '';
+    var u = String(url).trim().replace(/^http:\/\//i, 'https://');
+    var m = u.match(/^https:\/\/(lain\.bgm\.(?:lat|tv))(\/.*)$/i);
+    if (!m) return u;
+    var host = m[1];
+    var path = m[2];
+    if (path.indexOf('/r/') === 0) return u;
+    path = path.replace(/^\/pic\/cover\/[cmgs]\//i, '/pic/cover/l/');
+    if (path.indexOf('/pic/cover/l/') !== 0) return u;
+    return 'https://' + host + '/r/400' + path;
+  }
+
+  function subjectToHit(s) {
+    var img = (s.images && (s.images.common || s.images.large || s.images.medium || s.images.grid)) || '';
+    return {
+      id: s.id,
+      name: s.name || '',
+      name_cn: s.name_cn || '',
+      type: s.type,
+      cover: normalizeCover(img),
+      date: s.date || s.air_date || '',
+      score: s.rating && s.rating.score
+    };
+  }
+
+  function renderHits(container, hits) {
+    container.innerHTML = '';
+    hits.slice(0, 3).forEach(function (h) {
+      var div = document.createElement('div');
+      div.className = 'hit';
+      var img = document.createElement('img');
+      img.alt = h.name_cn || h.name;
+      img.loading = 'lazy';
+      img.crossOrigin = 'anonymous';
+      if (h.cover) img.src = h.cover;
+      var t = document.createElement('div');
+      t.className = 't';
+      t.innerHTML = esc(h.name_cn || h.name) + '<small>' + esc(h.name) + ' · #' + esc(h.id) + '</small>';
+      div.appendChild(img);
+      div.appendChild(t);
+      container.appendChild(div);
+    });
+  }
+
+  // ---------- 0. probe ----------
+  function testProbe() {
+    setBadge('b-probe', 'run', '探测中…');
+    $('probe-out').textContent = stamp() + '  探测中（官方不通时会等 15 秒超时）…';
+    var jobs = BASES.map(function (b) {
+      return fetchJSON(b.base + '/v0/subjects/253', { headers: { 'Accept': 'application/json' } }, 15000).then(function (r) {
+        return {
+          key: b.key, label: b.label, base: b.base, ok: r.ok, status: r.status, ms: r.ms,
+          networkError: !!r.networkError, error: summarizeError(r)
+        };
+      });
+    });
+    return Promise.all(jobs).then(function (list) {
+      report.tests.probe = list;
+      $('probe-out').textContent = stamp() + '\n' + fmt(list);
+      var ok = list.filter(function (x) { return x.ok; }).length;
+      setBadge('b-probe', ok ? 'ok' : 'fail', ok ? ok + ' / ' + list.length + ' 可用' : '全部失败');
+      updateReport();
+      return list;
+    });
+  }
+
+  // ---------- 1. legacy GET search ----------
+  function testLegacy() {
+    var q = ($('q').value || '').trim() || '孤独摇滚';
+    var type = $('type').value;
+    setBadge('b-legacy', 'run', '运行中…');
+    $('legacy-out').textContent = stamp() + '  搜索「' + q + '」：先镜像，失败再官方…';
+    var path = '/search/subject/' + encodeURIComponent(q) + '?type=' + type + '&responseGroup=large&max_results=10';
+    return tryBases(function () { return path; }, { headers: { 'Accept': 'application/json' } }, 18000).then(function (res) {
+      var r = res.r || {};
+      var out = {
+        base: res.base ? res.base.label : '全部失败',
+        attempts: res.attempts,
+        ok: !!res.ok,
+        status: r.status,
+        ms: r.ms,
+        networkError: !!r.networkError,
+        error: res.ok ? '' : (res.attempts.length ? res.attempts[res.attempts.length - 1].error : '没有可用接口'),
+        count: 0,
+        hits: []
+      };
+      if (res.ok && r.data) {
+        var list = r.data.list || r.data.data || [];
+        out.count = list.length;
+        out.hits = list.slice(0, 5).map(subjectToHit);
+        if (out.hits[0] && out.hits[0].cover) {
+          lastCover = out.hits[0].cover;
+          $('img-url').value = lastCover;
+        }
+      }
+      report.tests.legacySearch = out;
+      $('legacy-out').textContent = stamp() + '\n' + fmt(out);
+      renderHits($('legacy-hits'), out.hits);
+      if (out.ok) { setBadge('b-legacy', 'ok', '可用 · ' + out.base); setDot('search', 'ok'); }
+      else { setBadge('b-legacy', 'fail', '失败'); setDot('search', 'fail'); }
+      updateReport();
+      return out;
+    });
+  }
+
+  // ---------- 2. v0 POST search ----------
+  function testPost() {
+    var q = ($('q').value || '').trim() || '孤独摇滚';
+    var type = parseInt($('type').value, 10);
+    setBadge('b-post', 'run', '运行中…');
+    var body = JSON.stringify({ keyword: q, filter: { type: [type] } });
+    $('post-out').textContent = stamp() + '  POST /v0/search/subjects（先镜像后官方）\nbody: ' + body;
+    return tryBases(function () { return '/v0/search/subjects?limit=10&offset=0'; }, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: body
+    }, 18000).then(function (res) {
+      var r = res.r || {};
+      var list = (r.data && (r.data.data || r.data.list)) || [];
+      var out = {
+        base: res.base ? res.base.label : '全部失败',
+        attempts: res.attempts,
+        ok: !!res.ok,
+        status: r.status,
+        ms: r.ms,
+        networkError: !!r.networkError,
+        error: res.ok ? '' : (res.attempts.length ? res.attempts[res.attempts.length - 1].error : '没有可用接口'),
+        count: list.length,
+        hits: list.slice(0, 5).map(subjectToHit)
+      };
+      report.tests.postSearch = out;
+      $('post-out').textContent = stamp() + '\n' + fmt({
+        base: out.base, ok: out.ok, status: out.status, ms: out.ms, count: out.count, error: out.error,
+        attempts: out.attempts,
+        hits: out.hits.map(function (h) { return { id: h.id, name: h.name_cn || h.name }; })
+      });
+      if (out.ok) setBadge('b-post', 'ok', '可用 · ' + out.base);
+      else setBadge('b-post', 'fail', '被挡/失败');
+      updateReport();
+      return out;
+    });
+  }
+
+  // ---------- 3. detail GET ----------
+  function testDetail() {
+    setBadge('b-detail', 'run', '运行中…');
+    $('detail-out').textContent = stamp() + '  GET /v0/subjects/253（先镜像后官方）';
+    return tryBases(function () { return '/v0/subjects/253'; }, { headers: { 'Accept': 'application/json' } }, 18000).then(function (res) {
+      var r = res.r || {};
+      var out = {
+        base: res.base ? res.base.label : '全部失败',
+        attempts: res.attempts,
+        ok: !!res.ok,
+        status: r.status,
+        ms: r.ms,
+        networkError: !!r.networkError,
+        error: res.ok ? '' : (res.attempts.length ? res.attempts[res.attempts.length - 1].error : '没有可用接口'),
+        subject: res.ok && r.data ? subjectToHit(r.data) : null
+      };
+      report.tests.detail = out;
+      $('detail-out').textContent = stamp() + '\n' + fmt(out);
+      if (out.ok) { setBadge('b-detail', 'ok', '可用 · ' + out.base); setDot('detail', 'ok'); }
+      else { setBadge('b-detail', 'fail', '失败'); setDot('detail', 'fail'); }
+      updateReport();
+      return out;
+    });
+  }
+
+  // ---------- 4. image + canvas ----------
+  function loadImage(url, cors) {
+    return new Promise(function (resolve) {
+      var img = new Image();
+      if (cors) img.crossOrigin = 'anonymous';
+      var done = false;
+      var timer = setTimeout(function () { finish({ ok: false, error: 'timeout 15s' }); }, 15000);
+      function finish(v) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        img.onload = img.onerror = null;
+        resolve(v);
+      }
+      img.onload = function () { finish({ ok: true, img: img, w: img.naturalWidth, h: img.naturalHeight }); };
+      img.onerror = function () { finish({ ok: false, error: 'image load error' }); };
+      img.src = url;
+    });
+  }
+
+  function canvasTest(img) {
+    try {
+      var c = document.createElement('canvas');
+      c.width = Math.min(img.naturalWidth || 200, 400);
+      c.height = Math.min(img.naturalHeight || 300, 400);
+      var ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      var data = c.toDataURL('image/png');
+      return { ok: true, bytesApprox: Math.round(data.length * 0.75) };
+    } catch (e) {
+      return { ok: false, error: e && (e.name + ': ' + e.message) };
+    }
+  }
+
+  function testImage() {
+    var url = normalizeCover(($('img-url').value || '').trim() || lastCover);
+    if (!url) {
+      toast('先跑一次搜索，或粘贴一个封面地址');
+      return Promise.resolve();
+    }
+    setBadge('b-image', 'run', '运行中…');
+    var corsUrl = url + (url.indexOf('?') >= 0 ? '&' : '?') + 'cors=1';
+    var preview = $('img-preview');
+    preview.innerHTML = '';
+    var previewImg = document.createElement('img');
+    previewImg.src = url;
+    previewImg.crossOrigin = 'anonymous';
+    previewImg.style.cssText = 'width:84px;height:112px;object-fit:cover;border-radius:8px;background:#222';
+    var previewTxt = document.createElement('div');
+    previewTxt.className = 'small';
+    previewTxt.textContent = url;
+    preview.appendChild(previewImg);
+    preview.appendChild(previewTxt);
+
+    var out = { url: url, corsUrl: corsUrl, direct: null, crossOrigin: null, canvas: null, fetchCors: null, wsrv: null };
+    report.tests.image = out;
+
+    return loadImage(url, false).then(function (direct) {
+      out.direct = direct.ok ? { ok: true, w: direct.w, h: direct.h } : { ok: false, error: direct.error };
+      if (!direct.ok) {
+        $('image-out').textContent = stamp() + '\n' + fmt(out);
+        setBadge('b-image', 'fail', '图片打不开');
+        setDot('image', 'fail');
+        updateReport();
+        return;
+      }
+      setDot('image', 'ok');
+      return loadImage(corsUrl, true).then(function (cross) {
+        out.crossOrigin = cross.ok ? { ok: true, w: cross.w, h: cross.h } : { ok: false, error: cross.error };
+        if (cross.ok) {
+          out.canvas = canvasTest(cross.img);
+          setDot('canvas', out.canvas.ok ? 'ok' : 'fail');
+        } else {
+          out.canvas = { ok: false, error: 'crossOrigin load failed（无法导出 PNG，可用 PDF / wsrv）' };
+          setDot('canvas', 'fail');
+        }
+        return fetch(corsUrl, { mode: 'cors', cache: 'no-store' }).then(function (res) {
+          out.fetchCors = { ok: res.ok, status: res.status };
+        }).catch(function (e) {
+          out.fetchCors = { ok: false, error: e && e.message };
+        });
+      }).then(function () {
+        var proxy = 'https://wsrv.nl/?url=' + encodeURIComponent(url) + '&w=240&output=webp';
+        return loadImage(proxy, true).then(function (w) {
+          out.wsrv = w.ok ? { ok: true, w: w.w, h: w.h, canvas: canvasTest(w.img) } : { ok: false, error: w.error };
+        });
+      }).then(function () {
+        $('image-out').textContent = stamp() + '\n' + fmt(out);
+        setBadge('b-image', 'ok', out.canvas && out.canvas.ok ? '可导出' : '仅显示');
+        updateReport();
+      });
+    });
+  }
+
+  // ---------- 5. storage ----------
+  function idb() {
+    return new Promise(function (resolve, reject) {
+      var req = indexedDB.open('m0-test', 1);
+      req.onupgradeneeded = function () {
+        var db = req.result;
+        if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error); };
+      req.onblocked = function () { reject(new Error('indexedDB blocked')); };
+    });
+  }
+
+  function idbSet(key, val) {
+    return idb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction('kv', 'readwrite');
+        tx.objectStore('kv').put(val, key);
+        tx.oncomplete = function () { resolve(true); };
+        tx.onerror = function () { reject(tx.error); };
+      });
+    });
+  }
+
+  function idbGet(key) {
+    return idb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction('kv', 'readonly');
+        var req = tx.objectStore('kv').get(key);
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { reject(req.error); };
+      });
+    });
+  }
+
+  function testStorage(write) {
+    setBadge('b-storage', 'run', '运行中…');
+    var out = { support: {}, values: {}, persisted: {} };
+    out.support.indexedDB = typeof indexedDB !== 'undefined';
+    out.support.localStorage = (function () {
+      try { localStorage.setItem('__m0', '1'); localStorage.removeItem('__m0'); return true; }
+      catch (e) { return false; }
+    })();
+
+    var now = new Date().toISOString();
+
+    var priorIdb = (out.support.indexedDB ? idbGet('lastRun').catch(function (e) { return { error: String(e) }; }) : Promise.resolve(null));
+    var priorLs = null;
+    try { priorLs = JSON.parse(localStorage.getItem('m0:lastRun') || 'null'); } catch (e) { priorLs = null; }
+
+    return priorIdb.then(function (prior) {
+      out.persisted.indexedDB = prior || null;
+      out.persisted.localStorage = priorLs;
+      out.sameBrowserSession = !!(prior && priorLs && prior === priorLs);
+
+      if (!write) return;
+
+      var p = [];
+      if (out.support.indexedDB) {
+        p.push(idbSet('lastRun', now).then(function () {
+          return idbGet('lastRun').then(function (v) { out.values.indexedDB = v; });
+        }).catch(function (e) { out.errors = out.errors || {}; out.errors.indexedDB = String(e); }));
+      }
+      try {
+        localStorage.setItem('m0:lastRun', JSON.stringify(now));
+        out.values.localStorage = JSON.parse(localStorage.getItem('m0:lastRun'));
+      } catch (e) {
+        out.errors = out.errors || {};
+        out.errors.localStorage = String(e);
+      }
+      return Promise.all(p);
+    }).then(function () {
+      report.tests.storage = out;
+      $('storage-out').textContent = stamp() + '\n' + fmt(out);
+      var good = (out.persisted.indexedDB || out.persisted.localStorage) && (out.support.indexedDB || out.support.localStorage);
+      setDot('storage', good ? 'ok' : 'fail');
+      setBadge('b-storage', out.support.indexedDB || out.support.localStorage ? 'ok' : 'fail',
+        out.support.indexedDB ? 'IndexedDB 可用' : (out.support.localStorage ? '仅 localStorage' : '不可用'));
+      updateReport();
+      return out;
+    });
+  }
+
+  function updateReport() {
+    report.finishedAt = new Date().toISOString();
+    $('report-out').textContent = fmt(report);
+  }
+
+  function copyReport() {
+    updateReport();
+    var text = fmt(report);
+    var done = function () { toast('报告已复制，直接发到对话里'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function () { fallbackCopy(text, done); });
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+
+  function fallbackCopy(text, done) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try { document.execCommand('copy'); done(); }
+    catch (e) { toast('复制失败，请手动长按选择 JSON'); }
+    document.body.removeChild(ta);
+  }
+
+  function runAll() {
+    setBadge('b-all', 'run', '运行中…');
+    return testProbe()
+      .then(function () { return testLegacy(); })
+      .then(function () { return testPost(); })
+      .then(function () { return testDetail(); })
+      .then(function () { return testImage(); })
+      .then(function () { return testStorage(true); })
+      .then(function () {
+        setBadge('b-all', 'ok', '完成');
+        toast('自检完成，记得刷新一次页面再看存储结果');
+      })
+      .catch(function (e) {
+        setBadge('b-all', 'fail', '出错');
+        console.error(e);
+      });
+  }
+
+  // ---------- wiring ----------
+  renderEnv();
+  testStorage(false);
+  updateReport();
+
+  $('btn-legacy').addEventListener('click', testLegacy);
+  $('btn-probe').addEventListener('click', testProbe);
+  $('btn-post').addEventListener('click', testPost);
+  $('btn-detail').addEventListener('click', testDetail);
+  $('btn-image').addEventListener('click', testImage);
+  $('btn-storage').addEventListener('click', function () { testStorage(true); });
+  $('btn-reload').addEventListener('click', function () { location.reload(); });
+  $('btn-all').addEventListener('click', runAll);
+  $('btn-copy').addEventListener('click', copyReport);
+  $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') testLegacy(); });
+})();
+</script>
+</body>
+</html>

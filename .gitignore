@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+release/
+reports/
+src-tauri/target/
+src-tauri/gen/
+
+# Android generated files
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/capacitor-cordova-android-plugins/
+
+# Signing secrets (never commit)
+keystore/
+android/keystore.properties
+*.jks
+*.keystore
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
